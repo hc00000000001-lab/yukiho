@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Merry Christmas ✨</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 35%, #111827 0%, #05070d 75%, #000000 100%);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang HK", "Microsoft JhengHei", sans-serif;
+      color: #f8fafc;
+    }
+
+    #fireworksCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .container {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 28px 20px 36px;
+    }
+
+    /* 頂部控制與提示 */
+    .top-bar {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .counter-badge {
+      font-size: 13px;
+      letter-spacing: 1px;
+      color: #cbd5e1;
+      background: rgba(30, 41, 59, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 6px 14px;
+      border-radius: 999px;
+    }
+
+    .top-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .icon-btn {
+      background: rgba(30, 41, 59, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #f8fafc;
+      height: 36px;
+      border-radius: 999px;
+      font-size: 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0 11px;
+    }
+
+    .sound-btn {
+      width: 36px;
+      padding: 0;
+      font-size: 16px;
+    }
+
+    .replay-top-btn {
+      display: none;
+      font-size: 12px;
+      font-weight: 600;
+      color: #fde047;
+      border-color: rgba(250, 204, 21, 0.35);
+    }
+
+    .replay-top-btn.visible {
+      display: inline-flex;
+    }
+
+    /* 短句氣泡區 */
+    .message-area {
+      min-height: 76px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 0 12px;
+      margin-top: 8px;
+    }
+
+    .step-msg {
+      font-size: 17px;
+      line-height: 1.55;
+      font-weight: 500;
+      color: #fef08a;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(253, 224, 71, 0.35);
+      padding: 12px 20px;
+      border-radius: 16px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      transform: translateY(10px) scale(0.96);
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+
+    .step-msg.show {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    /* 聖誕樹 SVG 區 */
+    .tree-wrapper {
+      position: relative;
+      width: min(76vw, 310px);
+      aspect-ratio: 3 / 3.8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    svg#xmasTree {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    .tree-layer {
+      fill: #0f291e;
+      stroke: #1e4635;
+      stroke-width: 1.5;
+      transition: fill 0.8s ease, stroke 0.8s ease;
+    }
+
+    .tree-lit .tree-layer {
+      fill: #14532d;
+      stroke: #22c55e;
+    }
+
+    .trunk {
+      fill: #271a12;
+      transition: fill 0.8s ease;
+    }
+
+    .tree-lit .trunk {
+      fill: #452715;
+    }
+
+    .ornament {
+      opacity: 0;
+      transform-box: fill-box;
+      transform-origin: center;
+      transform: scale(0.2);
+      transition: opacity 0.35s ease, transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .ornament.active {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .top-star {
+      fill: #334155;
+      transform-box: fill-box;
+      transform-origin: center;
+      transition: fill 0.6s ease, transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .tree-lit .top-star {
+      fill: #facc15;
+      transform: scale(1.22);
+    }
+
+    .star-halo {
+      opacity: 0;
+      transition: opacity 0.8s ease;
+    }
+
+    .tree-lit .star-halo {
+      opacity: 1;
+    }
+
+    /* 底部提示字 */
+    .hint-text {
+      font-size: 15px;
+      color: #94a3b8;
+      letter-spacing: 1.5px;
+      animation: pulseHint 2s infinite ease-in-out;
+      text-align: center;
+    }
+
+    @keyframes pulseHint {
+      0%, 100% { opacity: 0.45; }
+      50% { opacity: 1; }
+    }
+
+    /* 大結局祝福卡 */
+    .final-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      background: rgba(2, 6, 23, 0.72);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.5s ease;
+    }
+
+    .final-modal.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .final-card {
+      width: 100%;
+      max-width: 360px;
+      background: linear-gradient(160deg, #162033 0%, #0d1320 100%);
+      border: 1px solid rgba(250, 204, 21, 0.4);
+      border-radius: 22px;
+      padding: 28px 24px;
+      text-align: center;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.75);
+      transform: translateY(20px) scale(0.95);
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .final-modal.open .final-card {
+      transform: translateY(0) scale(1);
+    }
+
+    .final-title {
+      font-size: 22px;
+      font-weight: 700;
+      color: #facc15;
+      margin-bottom: 16px;
+      letter-spacing: 0.5px;
+    }
+
+    .final-body {
+      font-size: 16px;
+      line-height: 1.75;
+      color: #f1f5f9;
+      white-space: pre-line;
+      margin-bottom: 24px;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .replay-card-btn {
+      background: transparent;
+      color: #fde047;
+      border: 1px solid rgba(250, 204, 21, 0.55);
+      font-weight: 600;
+      font-size: 14px;
+      padding: 10px 18px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .close-card-btn {
+      background: linear-gradient(90deg, #eab308, #f59e0b);
+      color: #0f172a;
+      border: none;
+      font-weight: 700;
+      font-size: 14px;
+      padding: 10px 20px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="fireworksCanvas"></canvas>
+
+  <div class="container" id="tapArea">
+    <div class="top-bar">
+      <div class="counter-badge" id="counterBadge">0 / 10 ✨</div>
+      <div class="top-actions">
+        <button class="icon-btn replay-top-btn" id="replayTopBtn">重玩 🔄</button>
+        <button class="icon-btn sound-btn" id="soundToggle" aria-label="切換音效">🔊</button>
+      </div>
+    </div>
+
+    <div class="message-area">
+      <div class="step-msg" id="stepMsg"></div>
+    </div>
+
+    <div class="tree-wrapper">
+      <svg id="xmasTree" viewBox="0 0 300 380">
+        <defs>
+          <radialGradient id="haloGrad" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#fde047" stop-opacity="0.65" />
+            <stop offset="100%" stop-color="#fde047" stop-opacity="0" />
+          </radialGradient>
+        </defs>
+
+        <!-- 樹幹 -->
+        <rect class="trunk" x="132" y="305" width="36" height="48" rx="4" />
+
+        <!-- 樹身三層 -->
+        <polygon class="tree-layer" points="150,155 45,310 255,310" />
+        <polygon class="tree-layer" points="150,105 62,240 238,240" />
+        <polygon class="tree-layer" points="150,55 82,170 218,170" />
+
+        <!-- 樹頂星光暈 -->
+        <circle class="star-halo" cx="150" cy="44" r="42" fill="url(#haloGrad)" />
+
+        <!-- 樹頂大星星 -->
+        <polygon class="top-star" points="150,20 157,36 174,38 161,50 165,67 150,58 135,67 139,50 126,38 143,36" />
+
+        <!-- 9 顆燈飾球 -->
+        <g id="ornamentsGroup">
+          <circle class="ornament" cx="150" cy="110" r="8.5" fill="#f87171" />
+          <circle class="ornament" cx="122" cy="148" r="8.5" fill="#facc15" />
+          <circle class="ornament" cx="178" cy="152" r="8.5" fill="#60a5fa" />
+          <circle class="ornament" cx="105" cy="208" r="9" fill="#f472b6" />
+          <circle class="ornament" cx="152" cy="196" r="9" fill="#34d399" />
+          <circle class="ornament" cx="195" cy="214" r="9" fill="#fb923c" />
+          <circle class="ornament" cx="88" cy="278" r="9.5" fill="#a78bfa" />
+          <circle class="ornament" cx="148" cy="268" r="9.5" fill="#f87171" />
+          <circle class="ornament" cx="210" cy="282" r="9.5" fill="#facc15" />
+        </g>
+      </svg>
+    </div>
+
+    <div class="hint-text" id="hintText">輕觸屏幕點亮聖誕樹</div>
+  </div>
+
+  <!-- 第 10 下大結局祝福視窗 -->
+  <div class="final-modal" id="finalModal">
+    <div class="final-card">
+      <div class="final-title" id="finalTitle"></div>
+      <div class="final-body" id="finalBody"></div>
+      <div class="modal-actions">
+        <button class="replay-card-btn" id="replayCardBtn">再玩一次 🔄</button>
+        <button class="close-card-btn" id="closeModalBtn">繼續放煙花 🎆</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ====== 你的專屬祝福設定 ======
+    const CONFIG = {
+      messages: [
+        "第一盞燈：多謝你今年有出現過係我嘅生活入面 ✨",
+        "第二盞燈：希望你每日都有飽飯食、瞓得好 🎄",
+        "第三盞燈：唔開心嘅時候，記得仲有我喺度撐你 🌟",
+        "第四盞燈：願你今年所有嘅努力，下年都有好回報 🎁",
+        "第五盞燈：天氣涷哇着多件衫，唔好冷親哇 🧣",
+        "第六盞燈：希望以後多啲機會一齊出去玩！ 💫",
+        "第七盞燈：祝你財源滾滾，想買咩就買咩 🥂",
+        "第八盞燈：煩惱通通清零，好運即刻滿格 ❄️",
+        "第九盞燈：仲差最後一下，準備好迎接聖誕驚喜未？🕯️"
+      ],
+      finalTitle: "Merry Christmas! 🎄✨",
+      finalMessage: "今年同你相處嘅moment全部都喺開心。\n希望呢碌聖誕樹，\n為你帶嚟滿滿嘅溫暖、好運同快樂。\n聖誕快樂，新一年繼續一齊創造更多美好回憶！"
+    };
+
+    // ====== 狀態與 DOM ======
+    let step = 0;
+    const maxSteps = 10;
+    let isLit = false;
+    let soundEnabled = true;
+    let audioCtx = null;
+    let finalModalTimer = null;
+
+    const treeSvg = document.getElementById("xmasTree");
+    const ornaments = document.querySelectorAll(".ornament");
+    const stepMsgEl = document.getElementById("stepMsg");
+    const counterBadge = document.getElementById("counterBadge");
+    const hintText = document.getElementById("hintText");
+    const finalModal = document.getElementById("finalModal");
+    const finalTitle = document.getElementById("finalTitle");
+    const finalBody = document.getElementById("finalBody");
+    const closeModalBtn = document.getElementById("closeModalBtn");
+    const replayCardBtn = document.getElementById("replayCardBtn");
+    const replayTopBtn = document.getElementById("replayTopBtn");
+    const soundToggle = document.getElementById("soundToggle");
+
+    finalTitle.textContent = CONFIG.finalTitle;
+    finalBody.textContent = CONFIG.finalMessage;
+
+    function resetGame() {
+      if (finalModalTimer) {
+        clearTimeout(finalModalTimer);
+        finalModalTimer = null;
+      }
+      step = 0;
+      isLit = false;
+      treeSvg.classList.remove("tree-lit");
+      ornaments.forEach((el) => el.classList.remove("active"));
+      stepMsgEl.classList.remove("show");
+      stepMsgEl.textContent = "";
+      counterBadge.textContent = `0 / ${maxSteps} ✨`;
+      hintText.textContent = "輕觸屏幕點亮聖誕樹";
+      replayTopBtn.classList.remove("visible");
+      finalModal.classList.remove("open");
+    }
+
+    // ====== 輕量八音盒音效 ======
+    const scaleNotes = [523.25, 587.33, 659.25, 698.46, 783.99, 880.0, 987.77, 1046.5, 1174.66, 1318.51];
+
+    function playChime(index) {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === "suspended") audioCtx.resume();
+
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(scaleNotes[index % scaleNotes.length], audioCtx.currentTime);
+
+        gain.gain.setValueAtTime(0.18, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.65);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.66);
+      } catch (e) {}
+    }
+
+    soundToggle.addEventListener("click", (e) => {
+      e.stopPropagation();
+      soundEnabled = !soundEnabled;
+      soundToggle.textContent = soundEnabled ? "🔊" : "🔇";
+    });
+
+    replayTopBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      resetGame();
+    });
+
+    replayCardBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      resetGame();
+    });
+
+    closeModalBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      finalModal.classList.remove("open");
+      hintText.textContent = "點擊屏幕任何位置繼續放煙花 ✨";
+    });
+
+    // ====== 手機極速優化版煙花引擎 ======
+    const canvas = document.getElementById("fireworksCanvas");
+    const ctx = canvas.getContext("2d", { alpha: true });
+    let width = 0;
+    let height = 0;
+    let particles = [];
+    const MAX_PARTICLES = 240;
+
+    function resizeCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+
+    const fireworkColors = ["#fde047", "#f87171", "#60a5fa", "#34d399", "#f472b6", "#fb923c", "#ffffff"];
+
+    function spawnFirework(x, y, count = 28) {
+      if (particles.length > MAX_PARTICLES) {
+        particles.splice(0, count);
+      }
+      const baseColor = fireworkColors[Math.floor(Math.random() * fireworkColors.length)];
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.25;
+        const speed = 1.6 + Math.random() * 3.4;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          alpha: 1,
+          decay: 0.018 + Math.random() * 0.015,
+          size: 2 + Math.random() * 1.8,
+          color: Math.random() > 0.3 ? baseColor : "#ffffff"
+        });
+      }
+    }
+
+    function animate() {
+      ctx.clearRect(0, 0, width, height);
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.045;
+        p.vx *= 0.985;
+        p.vy *= 0.985;
+        p.alpha -= p.decay;
+
+        if (p.alpha <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+
+        ctx.globalAlpha = p.alpha;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      requestAnimationFrame(animate);
+    }
+    requestAnimationFrame(animate);
+
+    // ====== 點擊互動邏輯 ======
+    function handleTap(clientX, clientY) {
+      if (finalModal.classList.contains("open")) return;
+
+      if (!isLit) {
+        step++;
+        counterBadge.textContent = `${step} / ${maxSteps} ✨`;
+        playChime(step - 1);
+
+        if (step <= 9) {
+          if (ornaments[step - 1]) {
+            ornaments[step - 1].classList.add("active");
+          }
+          stepMsgEl.classList.remove("show");
+          setTimeout(() => {
+            stepMsgEl.textContent = CONFIG.messages[step - 1];
+            stepMsgEl.classList.add("show");
+          }, 80);
+
+          spawnFirework(clientX, clientY, 14);
+        } else if (step === 10) {
+          isLit = true;
+          treeSvg.classList.add("tree-lit");
+          stepMsgEl.classList.remove("show");
+          hintText.textContent = "聖誕快樂 ✨";
+          replayTopBtn.classList.add("visible");
+
+          spawnFirework(width * 0.5, height * 0.25, 36);
+          setTimeout(() => spawnFirework(width * 0.25, height * 0.35, 28), 250);
+          setTimeout(() => spawnFirework(width * 0.75, height * 0.32, 28), 450);
+
+          finalModalTimer = setTimeout(() => {
+            finalModal.classList.add("open");
+          }, 700);
+        }
+      } else {
+        playChime(Math.floor(Math.random() * scaleNotes.length));
+        spawnFirework(clientX, clientY, 30);
+      }
+    }
+
+    document.addEventListener("pointerdown", (e) => {
+      if (e.target.closest("button") || e.target.closest(".final-card")) return;
+      handleTap(e.clientX, e.clientY);
+    });
+  </script>
+</body>
+</html>
